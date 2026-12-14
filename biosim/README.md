@@ -22,13 +22,18 @@ Senaryo 1'de (`00`, `01`, `10`, `11` fazları) iki farklı doğruluk metriği ay
 Tek bir bulanık "SNR" metriği yerine, sinyal kalitesi fiziksel olarak anlamlı iki ayrı ölçüte ayrılmıştır:
 
 1. **Bölge İçi Homojenlik (`spatial_homogeneity_pct` ve `spatial_snr_db`):**
-   - Okuma bölgesindeki hücrelerin kendi aralarındaki uzamsal tutarlılığını ölçer:
-     $$\text{Homojenlik (\%)} = \text{clip}\!\left(\left(1 - \frac{\overline{\sigma_{\text{uzamsal}}}}{\max(\overline{\mu}, 0.5)}\right) \times 100,\; 0,\; 100\right)$$
-     $$\text{SNR}_{\text{uzamsal}} = 10 \log_{10}\!\left(\frac{\overline{\mu}^2}{\max(\overline{\sigma_{\text{uzamsal}}^2}, 10^{-6})}\right)$$
+   - Okuma bölgesindeki hücrelerin kendi aralarındaki standart sapmasının bölge ortalamasına oranını ölçer; yüksek değer, bölgedeki hücrelerin birbirine yakın ve tutarlı davrandığını gösterir:
+   ```text
+   Homojenlik (%)   = clip((1 - mean(spatial_std) / max(mean_amp, 0.5)) * 100, 0, 100)
+   SNR_uzamsal (dB) = 10 * log10(mean_amp^2 / max(mean(spatial_std^2), 1e-6))
+   ```
+
 2. **Zaman İçi Kararlılık (`temporal_stability_pct` ve `temporal_snr_db`):**
    - Kararlı pencerede bölge ortalamasının zaman adımları boyunca ne kadar sabit kaldığını ölçer (Senaryo 1'de faz içi pencerelerde ayrı ayrı ölçülerek kasıtlı `0 ↔ 1` geçişlerinin gürültü sayılması engellenir):
-     $$\text{Kararlılık (\%)} = \text{clip}\!\left(\left(1 - \frac{\sigma_{\text{zamansal}}}{\max(\overline{\mu}, 0.5)}\right) \times 100,\; 0,\; 100\right)$$
-     $$\text{SNR}_{\text{zamansal}} = 10 \log_{10}\!\left(\frac{\overline{\mu}^2}{\max(\text{Var}_{\text{zamansal}}, 10^{-6})}\right)$$
+   ```text
+   Kararlılık (%)    = clip((1 - temporal_std / max(mean_amp, 0.5)) * 100, 0, 100)
+   SNR_zamansal (dB) = 10 * log10(mean_amp^2 / max(temporal_var, 1e-6))
+   ```
 
 ### 3. T3 — Hasar Dayanıklılığı: Fault-Tolerant Rerouting (Yeniden Yönlendirme)
 Senaryo 3'te merkez dokudaki hücrelerin %25–30'u `DEAD` durumuna çekildiğinde ölü hücreler biyolojik olarak yenilenmez (**self-healing değil**); `DEAD` hücreler sıfır-akı (Neumann) fiziksel engeli olarak kalır ve sinyal akışı sağlam kalan komşu dokular üzerinden dolaşarak (**fault-tolerant propagation / rerouting**) çıkışa ulaşmaya devam eder.
